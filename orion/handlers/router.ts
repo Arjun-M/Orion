@@ -17,6 +17,7 @@ import { composer as reportingComposer } from "./reporting.js";
 import { errorHandler } from "./errors.js";
 import { replyMiddleware } from "../middlewares/reply.js";
 import { composer as inlineComposer } from "./inline.js";
+import { composer as globalmodComposer } from "./globalmod.js";
 import { composer as formattingComposer } from "./formatting.js";
 
 export interface HelpModule {
@@ -43,6 +44,7 @@ async function loadHelpModules(): Promise<void> {
   const afk = await import("./afk.js");
   const reporting = await import("./reporting.js");
   const formatting = await import("./formatting.js");
+  const globalmod = await import("./globalmod.js");
 
   _HELP_MODULES["leadership"] = admin;
   _HELP_MODULES["moderation"] = mod;
@@ -58,6 +60,7 @@ async function loadHelpModules(): Promise<void> {
   _HELP_MODULES["afar"] = afk;
   _HELP_MODULES["alerts"] = reporting;
   _HELP_MODULES["style"] = formatting;
+  _HELP_MODULES["globalhunt"] = globalmod;
 }
 
 export function buildHelpable(): void {
@@ -89,4 +92,5 @@ export async function registerHandlers(app: Composer<Context>): Promise<void> {
   app.use(reportingComposer);
   app.use(formattingComposer);
   app.use(inlineComposer);
+  app.use(globalmodComposer);
 }

@@ -589,8 +589,13 @@ export async function gbanUser(
   userId: number,
   name: string | null = null,
   reason: string | null = null,
+  expiresAt: number | null = null,
 ): Promise<void> {
-  await upsert("global_bans", { _id: userId }, { name, reason, banned_at: _ts() });
+  await upsert(
+    "global_bans",
+    { _id: userId },
+    { name, reason, banned_at: _ts(), expires_at: expiresAt },
+  );
 }
 
 export async function ungbanUser(userId: number): Promise<void> {

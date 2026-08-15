@@ -1,4 +1,5 @@
 import { bot, dp, onShutdown } from "./orion/bot.js";
+import { createServer } from "node:http";
 import { config } from "./orion/config.js";
 import { registerHandlers } from "./orion/handlers/router.js";
 import { rateLimitMiddleware } from "./orion/middlewares/rate_limit.js";
@@ -32,16 +33,59 @@ async function main(): Promise<void> {
   });
 
   console.log("Orion rises — the hunt begins.");
-  bot.start({
-    allowed_updates: [
-      "message",
-      "callback_query",
-      "inline_query",
-      "chat_member",
-      "my_chat_member",
-    ],
-    drop_pending_updates: config.dropPendingUpdates,
-  });
+
+  const allowedUpdates = [
+    "message",
+    "callback_query",
+    "inline_query",
+    "chat_member",
+    "my_chat_member",
+  ] as const;
+
+  if (config.webhook) {
+    if (!config.webhookUrl) {
+      console.error(
+        "Webhook mode enabled but ORION_WEBHOOK_URL is not set. Falling back to polling.",
+      );
+      await bot.start({ allowed_updates: allowedUpdates, drop_pending_updates: config.dropPendingUpdates });
+    } else {
+      const path = config.webhookPath || `/${config.token.split(":")[0]}/webhook`;
+      await bot.api.setWebhook(config.webhookUrl, {
+        allowed_updates: allowedUpdates,
+        drop_pending_updates: config.dropPendingUpdates,
+        secret_token: process.env.ORION_WEBHOOK_SECRET || undefined,
+      });
+      const secretToken = config.webhookSecret || undefined;
+      const server = createServer(async (req, res) => {
+        const chunks: Buffer[] = [];
+        req.on("data", (chunk) => chunks.push(chunk));
+        req.on("end", async () => {
+          const body = Buffer.concat(chunks).toString("utf-8");
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "text/plain");
+          res.end("ok");
+          const raw = body.trim();
+          if (raw) {
+            try {
+              const update = JSON.parse(raw);
+              await bot.handleUpdate(update);
+            } catch (err) {
+              console.error("Webhook update error:", err);
+            }
+          }
+        });
+      });
+      server.listen(config.webhookPort, () => {
+        console.log(`Webhook receiver listening on :${config.webhookPort}${path}`);
+      });
+      process.once("exit", () => server.close());
+    }
+  } else {
+    await bot.start({
+      allowed_updates: allowedUpdates,
+      drop_pending_updates: config.dropPendingUpdates,
+    });
+  }
 }
 
 process.once("SIGINT", async () => {

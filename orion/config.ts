@@ -9,6 +9,7 @@ export interface Config {
   webhookUrl: string | null;
   webhookPort: number;
   webhookPath: string | null;
+  webhookSecret: string | null;
   certPath: string | null;
   dropPendingUpdates: boolean;
   logChannel: number | null;
@@ -40,6 +41,7 @@ export const config: Config = {
   webhookUrl: process.env.ORION_WEBHOOK_URL || null,
   webhookPort: parseInt(process.env.ORION_WEBHOOK_PORT || "8080", 10),
   webhookPath: process.env.ORION_WEBHOOK_PATH || null,
+  webhookSecret: process.env.ORION_WEBHOOK_SECRET || null,
   certPath: process.env.ORION_CERT_PATH || null,
   dropPendingUpdates:
     (process.env.ORION_DROP_UPDATES || "true").toLowerCase() === "true",

@@ -115,7 +115,7 @@ export function parseButtonMarkdown(
   text: string,
 ): [string, Array<[string, string, boolean]>] {
   const buttons: Array<[string, string, boolean]> = [];
-  const pattern = /\[([^\]]+)\]\(buttonurl:\/\/([^:]+)(?::same)?\)/g;
+  const pattern = /\[([^\]]+)\]\(buttonurl:\/\/([^)]+?)(?::same)?\)/g;
   let match;
   while ((match = pattern.exec(text)) !== null) {
     let url = match[2];

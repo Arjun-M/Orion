@@ -9,6 +9,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Arjun-M/Orion/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Arjun-M/Orion" alt="License"/></a>
+  <a href="https://github.com/Arjun-M/Orion/actions/workflows/ci.yml"><img src="https://github.com/Arjun-M/Orion/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="https://github.com/Arjun-M/Orion"><img src="https://img.shields.io/badge/TypeScript-strict-blue" alt="TypeScript"/></a>
+  <a href="https://grammy.dev/"><img src="https://img.shields.io/badge/grammY-1.29-2d7dd2" alt="grammY"/></a>
+</p>
+
+<p align="center">
   A Telegram group management bot built with <a href="https://grammy.dev/">grammY</a>.
   Orion guards your camps with moderation, filters, locks, anti-flood, greetings, notes, and more.
 
@@ -26,9 +33,10 @@
 | **Notes** | Save & retrieve text, photos, stickers, documents |
 | **Approval** | Trusted users bypass all restrictions |
 | **Reporting** | Report users to admins + @admin mention support |
-| **AFK** | Away-from-keyboard auto-notification |
+| **Global Hunt** | /gban, /tgban, /ungban, /gbanlist (owner-level) + strict cross-camp GBAN enforcement |
 | **Fun** | Slap, roll, toss, shout, shrug, decide, runs |
 | **Misc** | ID, info, stickerid, paste, translate, Urban Dictionary, ping |
+| **Purge** | Bulk-delete a message thread with /purge (admin) |
 | **Markdown** | Formatting guide for messages, buttons & variables |
 
 </p>
@@ -44,6 +52,18 @@ cp .env.example .env
 # edit .env with your token and settings
 npm run dev
 ```
+
+### Docker (recommended)
+
+```bash
+git clone https://github.com/Arjun-M/Orion.git
+cd Orion
+cp .env.example .env
+# edit .env with your token and settings
+docker compose up -d --build
+```
+
+The bundled `docker-compose.yml` ships Orion with its own MongoDB instance. To point at an external database, override `ORION_MONGO_URI` in your `.env`.
 
 ## Configuration
 
@@ -74,10 +94,11 @@ npm run dev
 | `ORION_WEBHOOK_PORT` | | `8080` | Webhook listen port |
 | `ORION_WEBHOOK_PATH` | | — | Webhook path |
 | `ORION_CERT_PATH` | | — | SSL certificate path for webhook |
+| `ORION_WEBHOOK_SECRET` | | — | Secret token restricting the webhook endpoint |
 
 ### Webhook mode
 
-Set `ORION_WEBHOOK=true` and provide `ORION_WEBHOOK_URL`. Currently webhook config is env-only — the bot runs on polling by default. Extend `index.ts` with conditional `bot.api.setWebhook()` to enable it.
+Set `ORION_WEBHOOK=true` and provide `ORION_WEBHOOK_URL`. The bot calls `setWebhook` on startup, then runs a lightweight HTTP receiver on `ORION_WEBHOOK_PORT` (default `8080`). For production setups behind a reverse proxy, set `ORION_WEBHOOK_SECRET` to restrict the endpoint to Telegram.
 
 ## Project Structure
 
@@ -109,6 +130,7 @@ orion/
 │   │   ├── reporting.ts     # User reporting & @admin handler
 │   │   ├── formatting.ts    # Markdown formatting guide
 │   │   ├── inline.ts        # Inline mode
+│   │   ├── globalmod.ts     # /gban, /ungban, /purge, strict GBAN
 │   │   └── errors.ts        # Global error handler
 │   ├── keyboards/
 │   │   └── common.ts        # Inline keyboards
@@ -134,6 +156,8 @@ Admin list is cached per-group and auto-refreshes on promote/demote events. Use 
 ## Commands
 
 All commands work in groups where Orion is admin. Run `/help` in PM to browse modules with detailed descriptions.
+
+The owner-level global commands (`/gban`, `/tgban`, `/ungban`, `/gbanlist`) are restricted to bot owners, dev users, and sudo users (roles defined in the database or via `ORION_OWNER_IDS`). Per-camp `/gbanmode` and `/purge` require group admin rights.
 
 ## License
 

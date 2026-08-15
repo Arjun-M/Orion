@@ -1,0 +1,29 @@
+services:
+  orion:
+    build: .
+    container_name: orion
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Point at the bundled Mongo service below. Override if you use an external instance.
+      ORION_MONGO_URI: ${ORION_MONGO_URI:-mongodb://mongo:27017/orion}
+      # In webhook mode the bot must be reachable. Adjust if you expose a different port.
+      ORION_WEBHOOK_PORT: "8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mongo
+    volumes:
+      - orion-cache:/app/orion_cache.db
+
+  mongo:
+    image: mongo:8
+    container_name: orion-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  orion-cache:
+  mongo-data:
